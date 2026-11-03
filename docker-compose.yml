@@ -1,0 +1,37 @@
+services:
+  shop1:
+    build: ./lab/shop1
+    container_name: shop1
+    restart: unless-stopped
+    volumes:
+      - shop1_tor:/var/lib/tor
+  shop2:
+    build: ./lab/shop2
+    container_name: shop2
+    restart: unless-stopped
+    volumes:
+      - shop2_tor:/var/lib/tor
+  shop3:
+    build: ./lab/shop3
+    container_name: shop3
+    restart: unless-stopped
+    volumes:
+      - shop3_tor:/var/lib/tor
+  shop4:
+    build: ./lab/shop4
+    container_name: shop4
+    restart: unless-stopped
+    volumes:
+      - shop4_tor:/var/lib/tor
+  shop5:
+    build: ./lab/shop5
+    container_name: shop5
+    restart: unless-stopped
+    volumes:
+      - shop5_tor:/var/lib/tor
+volumes:
+  shop1_tor:
+  shop2_tor:
+  shop3_tor:
+  shop4_tor:
+  shop5_tor:

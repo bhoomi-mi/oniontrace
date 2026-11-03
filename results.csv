@@ -1,0 +1,6 @@
+Shop,Planted leak,True host,True host rank,Best guess,Score,Result
+6,email,301,1,301,6.66,FOUND
+8,template,302,1,302,6.66,FOUND
+9,btc,303,1,303,6.66,FOUND
+10,tracker,304,1,304,6.66,FOUND
+11,none,-,-,1,0.95,OK (no confident match)
