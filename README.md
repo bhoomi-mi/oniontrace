@@ -37,7 +37,6 @@ Requirements: Ubuntu/Kali, Docker, Tor, PostgreSQL, Python 3.
     python oniontrace.py ablate
 
 ## Results
-## Results
 
 Evaluated in a controlled lab: 5 Dockerised Tor onion shops (4 with one planted leak each, 1 clean control) searched against a simulated clearnet of 304 hosts (300 decoys + 4 planted twins). Confident-match threshold: score ≥ 3.0. Reproduce with `python oniontrace.py evaluate` and `python oniontrace.py ablate`.
 
