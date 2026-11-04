@@ -3,3 +3,5 @@ __pycache__/
 *.pyc
 .env
 lab_addresses.txt
+httparchive_sample.csv
+.venv/

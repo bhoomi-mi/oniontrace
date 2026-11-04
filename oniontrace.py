@@ -1,3 +1,10 @@
+"""OnionTrace command-line tool.
+
+  python oniontrace.py analyze <address.onion | shop-number> [--top 5]
+  python oniontrace.py evaluate [--csv results.csv]
+  python oniontrace.py ablate
+  (all accept --min-score, default 3.0 = the 'confident match' threshold)
+"""
 import argparse
 import csv
 import math
@@ -30,6 +37,7 @@ def table(headers, rows):
 
 
 def resolve(cur, arg):
+    """accept a full address or a shop number (1-5, the order in lab_addresses.txt)"""
     if arg.isdigit():
         with open("lab_addresses.txt") as f:
             lines = [l.split()[0] for l in f if l.strip()]
@@ -47,6 +55,7 @@ def n_hosts(cur):
 
 
 def rankings(cur, exclude=()):
+    """service_id -> [(host_id, score, rank)], optionally ignoring some clue types (for ablation)."""
     cur.execute("""
         WITH cand AS (
           SELECT sf.service_id, hf.host_id, SUM(w.weight) AS score
@@ -70,7 +79,7 @@ def cmd_analyze(cur, args):
     service_id, address = resolve(cur, args.target)
     ln_n = math.log(n_hosts(cur))
     cur.execute("""
-        SELECT hf.host_id, h.ip::text, SUM(w.weight) AS score,
+        SELECT hf.host_id, COALESCE(h.hostname, h.ip::text), SUM(w.weight) AS score,
                array_agg(ft.type_id::text || ':' || round(w.weight::numeric, 2)::text
                          ORDER BY w.weight DESC) AS evidence
         FROM service_fingerprint sf
@@ -80,7 +89,7 @@ def cmd_analyze(cur, args):
         JOIN fingerprint_type ft ON ft.type_id = f.type_id
         JOIN clearnet_host h ON h.host_id = hf.host_id
         WHERE sf.service_id = %s
-        GROUP BY hf.host_id, h.ip HAVING SUM(w.weight) > 0
+        GROUP BY hf.host_id, h.hostname, h.ip HAVING SUM(w.weight) > 0
         ORDER BY score DESC, hf.host_id LIMIT %s""", (service_id, args.top))
     rows = cur.fetchall()
     print(f"Service: {address}")
@@ -107,7 +116,7 @@ def evaluate(cur, min_score, exclude=()):
     for service_id, leak, true_host, address in cur.fetchall():
         cands = ranks.get(service_id, [])
         best = cands[0] if cands else None
-        if true_host is None:
+        if true_host is None:                                        # control shop
             alarm = best is not None and best[1] >= min_score
             control_fp += alarm
             rows.append([service_id, leak, "-", "-", best and best[0] or "-",
@@ -115,6 +124,7 @@ def evaluate(cur, min_score, exclude=()):
             continue
         leaky += 1
         true_score = next((sc for h, sc, rk in cands if h == true_host), None)
+        # pessimistic ties: every host scoring at least as high as the true host counts ahead of it
         true_rank = sum(1 for h, sc, rk in cands if sc >= true_score) if true_score is not None else None
         if true_rank == 1:
             p1 += 1
@@ -137,6 +147,20 @@ def cmd_evaluate(cur, args):
     print(f"\nLeaky shops: {m['leaky']}   precision@1: {m['p1']:.2f}   precision@3: {m['p3']:.2f}"
           f"   MRR: {m['mrr']:.2f}   recall (confident): {m['recall']:.2f}"
           f"   control false alarms: {m['control_fp']}   (threshold {args.min_score})")
+    # per-scenario summary: how each kind of leak (or control) fared
+    groups = {}
+    for r in rows:
+        groups.setdefault(r[1], []).append(r)
+    summary = []
+    for leak, rs in groups.items():
+        outcome = {}
+        for r in rs:
+            outcome[r[-1]] = outcome.get(r[-1], 0) + 1
+        ranks = [str(r[3]) for r in rs if r[3] != "-"]
+        summary.append([leak, len(rs), ", ".join(f"{n} {k}" for k, n in outcome.items()),
+                        "/".join(ranks) if ranks else "-"])
+    print("\nBy scenario:")
+    table(["Scenario", "Shops", "Outcome", "True host rank(s)"], summary)
     if args.csv:
         with open(args.csv, "w", newline="") as f:
             w = csv.writer(f)
