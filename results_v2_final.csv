@@ -1,0 +1,23 @@
+Shop,Planted leak,True host,True host rank,Best guess,Score,Result
+6,email,1,1,1,11.33,FOUND
+8,template,2,1,2,11.33,FOUND
+9,btc,3,1,3,11.33,FOUND
+10,tracker,4,1,4,11.33,FOUND
+11,none,-,-,1,2.55,OK (no confident match)
+72,exact_email,5,1,5,11.33,FOUND
+73,exact_btc,6,1,6,11.33,FOUND
+74,exact_tracker,7,1,7,11.33,FOUND
+75,exact_template,8,1,8,11.33,FOUND
+76,multi_clue,9,1,9,20.11,FOUND
+77,multi_clue,10,1,10,20.11,FOUND
+78,shared_hosting_2,11,2,11,10.64,MISSED
+79,shared_hosting_5,13,5,13,9.72,MISSED
+80,shared_hosting_10,18,10,18,9.03,MISSED
+81,near_miss,28,505,1,2.55,MISSED
+82,near_miss,29,505,1,2.55,MISSED
+83,weak_only,30,301,30,5.62,MISSED
+84,moderate_clues_30,331,1,331,13.49,MISSED
+85,control_moderate_30,-,-,385,13.49,OK (no confident match)
+86,control_clean,-,-,1,2.55,OK (no confident match)
+87,control_shared_40,-,-,439,7.64,OK (no confident match)
+88,control_shared_10,-,-,479,9.03,OK (no confident match)

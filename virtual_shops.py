@@ -1,4 +1,4 @@
-"""OnionTrace virtual shops: 15 extra test shops with realistic, messy leak scenarios.
+"""OnionTrace virtual shops: 17 extra test shops with realistic, messy leak scenarios.
 
   python virtual_shops.py          (run AFTER universe.py; safe to re-run)
 
@@ -12,6 +12,8 @@ Scenarios (the label is stored in ground_truth.leak_type):
   shared_hosting_K   clue is shared by K hosts (shared hosting) -> twin cannot be told apart
   near_miss          twin has the email with ONE character changed -> not found (honest miss)
   weak_only          twin shares only common things            -> not found (honest miss)
+  moderate_clues_30  ONE host shares two clues that ~30 / ~25 hosts carry -> unique best, but only moderately rare evidence
+  control_moderate_30 same pattern, but it is NOT the operator           -> the trap: looks the same as the line above
   control_clean      no twin, no shared clue                   -> correctly quiet
   control_shared_K   no twin, but a clue shared by K unrelated hosts -> quiet if K is large
 """
@@ -33,6 +35,7 @@ PLAN = [
     ("shared_hosting_2", "shared", 2), ("shared_hosting_5", "shared", 5), ("shared_hosting_10", "shared", 10),
     ("near_miss", "near", None), ("near_miss", "near", None),
     ("weak_only", "weak", None),
+    ("moderate_clues_30", "mid", 30), ("control_moderate_30", "mid_control", 30),
     ("control_clean", "control", 0), ("control_shared_40", "control", 40), ("control_shared_10", "control", 10),
 ]
 
@@ -112,6 +115,8 @@ def main():
             own[T_BTC] = add_fp(cur, T_BTC, f"tb1qvirtual{n:02d}{rng.getrandbits(80):x}")
         if kind == "exact" and arg == T_TRACKER:
             own[T_TRACKER] = add_fp(cur, T_TRACKER, f"UA-{900100 + n}-1")
+        if kind in ("mid", "mid_control"):
+            own[T_TRACKER] = add_fp(cur, T_TRACKER, f"UA-{900200 + n}-1")
         for fp in own.values():
             cur.execute("INSERT INTO service_fingerprint (service_id, fp_id) VALUES (%s,%s)", (sid, fp))
 
@@ -136,8 +141,18 @@ def main():
             link(cur, true_host, banner)
         elif kind == "weak":                           # only common things in common
             true_host = add_host(cur, ips)
-            link(cur, true_host, own[T_STRUCT])
-            link(cur, true_host, banner)
+            for h in [true_host] + [add_host(cur, ips) for _ in range(300)]:   # a template 300+ hosts use
+                link(cur, h, own[T_STRUCT])
+                link(cur, h, banner)
+        elif kind in ("mid", "mid_control"):           # two moderately common clues; ONE host has both
+            a = add_host(cur, ips)
+            for h in [a] + [add_host(cur, ips) for _ in range(arg - 1)]:          # arg hosts share the email
+                link(cur, h, own[T_EMAIL])
+                link(cur, h, banner)
+            for h in [a] + [add_host(cur, ips) for _ in range(arg - 6)]:          # arg-5 hosts share the tracker
+                link(cur, h, own[T_TRACKER])
+                link(cur, h, banner)
+            true_host = a if kind == "mid" else None
         elif kind == "control" and arg:                # unrelated hosts happen to share a clue
             for _ in range(arg):
                 h = add_host(cur, ips)
