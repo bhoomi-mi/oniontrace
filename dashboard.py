@@ -13,7 +13,26 @@ import streamlit as st
 
 import oniontrace as ot
 
-st.set_page_config(page_title="OnionTrace", page_icon="🧅", layout="wide")
+st.set_page_config(page_title="OnionTrace", layout="wide")
+
+st.markdown("""
+<style>
+.block-container {max-width: 1180px; padding-top: 2.2rem;}
+#MainMenu, footer, [data-testid="stAppDeployButton"], .stDeployButton {display: none;}
+h1, h2, h3 {font-family: "Iowan Old Style", "Palatino Linotype", Georgia, "DejaVu Serif", serif;
+            font-weight: 600; letter-spacing: -0.01em; color: #1d2a30;}
+h1 {font-size: 2.2rem; border-bottom: 1px solid #d8d1bf; padding-bottom: .45rem; margin-bottom: .3rem;}
+[data-testid="stSidebar"] {background: #f0ece2; border-right: 1px solid #ddd6c6;}
+[data-testid="stMetric"] {border-top: 2px solid #1f4e5f; padding: .55rem 0 .2rem 0;}
+[data-testid="stMetricLabel"] p {font-size: .72rem; text-transform: uppercase;
+                                 letter-spacing: .07em; color: #6b675c;}
+[data-testid="stMetricValue"] {font-family: Georgia, "DejaVu Serif", serif; font-size: 1.9rem; color: #1d2a30;}
+button[data-baseweb="tab"] {font-weight: 500; color: #5a564c;}
+button[data-baseweb="tab"][aria-selected="true"] {color: #1f4e5f;}
+[data-testid="stAlert"] {border-radius: 2px;}
+[data-testid="stDataFrame"] {border: 1px solid #ddd6c6;}
+</style>
+""", unsafe_allow_html=True)
 
 
 @st.cache_resource
@@ -100,16 +119,16 @@ def run_sweep():
 
 def colour_result(v):
     if v == "FOUND" or str(v).startswith("OK"):
-        return "background-color: #d9f2d9; color: #124d12"
+        return "background-color: #e3ecdf; color: #2f4a2a"
     if v == "MISSED":
-        return "background-color: #fde9c9; color: #6b4200"
+        return "background-color: #f3e8d2; color: #6a4a1c"
     if v == "FALSE ALARM":
-        return "background-color: #f8d0d0; color: #7a1010"
+        return "background-color: #f0d9d3; color: #7a2a1c"
     return ""
 
 
 # ---------------------------------------------------------------- header + sidebar
-st.title("🧅 OnionTrace")
+st.title("OnionTrace")
 st.caption("Passive correlation of onion-service clues with clearnet hosts. "
            "Lab data only: planted leaks, simulated and public hosts. Not proof of any real person's identity.")
 
@@ -142,7 +161,7 @@ with tab_a:
         st.dataframe(df, width="stretch", hide_index=True,
                      column_config={"Confidence %": st.column_config.ProgressColumn(
                          "Confidence %", min_value=0, max_value=100, format="%d%%")})
-        st.bar_chart(df.set_index("Clearnet host")["Score"])
+        st.bar_chart(df.set_index("Clearnet host")["Score"], color="#1f4e5f")
     st.caption(f"Answer key (lab only): scenario **{leak}**")
 
 # ---------------------------------------------------------------- tab 2
@@ -179,7 +198,7 @@ with tab_s:
             x=alt.X("Clues used:N", sort=list(ab["Clues used"]), axis=alt.Axis(labelAngle=-25, title=None)),
             xOffset="metric:N",
             y=alt.Y("value:Q", scale=alt.Scale(domain=[0, 1]), title=None),
-            color=alt.Color("metric:N", title=None)),
+            color=alt.Color("metric:N", title=None, scale=alt.Scale(range=["#1f4e5f", "#b5763a"]))),
         width="stretch")
     st.subheader("Sweep: how strict should 'rare' be?")
     sw = run_sweep()
@@ -188,11 +207,11 @@ with tab_s:
     order = [str(c) for c in sw["max-df"]]
     sw_s = sw.assign(**{"max-df": sw["max-df"].astype(str)})
     left.markdown("**Recall (higher is better)**")
-    left.altair_chart(alt.Chart(sw_s).mark_line(point=True).encode(
+    left.altair_chart(alt.Chart(sw_s).mark_line(point=True, color="#1f4e5f").encode(
         x=alt.X("max-df:N", sort=order, title="max-df"), y=alt.Y("recall:Q", scale=alt.Scale(domain=[0, 1]))),
         width="stretch")
     right.markdown("**Control false alarms (lower is better)**")
-    right.altair_chart(alt.Chart(sw_s).mark_bar(color="#c0392b").encode(
+    right.altair_chart(alt.Chart(sw_s).mark_bar(color="#a4442f").encode(
         x=alt.X("max-df:N", sort=order, title="max-df"),
         y=alt.Y("false alarms:Q", scale=alt.Scale(domain=[0, max(2, int(sw["false alarms"].max()))]))),
         width="stretch")
